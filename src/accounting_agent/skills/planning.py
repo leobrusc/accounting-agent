@@ -24,8 +24,12 @@ Retorne somente o objeto estruturado solicitado, com resumo, etapas em ordem, cr
 
 
 def gerar_plano(llm, operation: str) -> PlanoExecucao:
-    """Gera e valida o plano antes de disponibilizar qualquer ferramenta ao executor."""
-    planner = llm.with_structured_output(PlanoExecucao)
+    """Gera plano via function calling estruturado e valida a resposta com Pydantic."""
+    planner = llm.with_structured_output(
+        PlanoExecucao,
+        method="function_calling",
+        include_raw=False,
+    )
     plan = planner.invoke([
         SystemMessage(content="Você gera planos operacionais estruturados, sem executar ferramentas."),
         HumanMessage(content=PROMPT_PLANEJADOR.format(operation=operation)),
