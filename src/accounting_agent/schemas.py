@@ -8,7 +8,11 @@ class EtapaPlano(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     ordem: int = Field(ge=1, description="Posição da etapa no plano.")
-    acao: str = Field(min_length=3, max_length=80, description="Ação resumida a executar.")
+    acao: str = Field(
+        min_length=3,
+        max_length=160,
+        description="Ação objetiva e concisa a executar; pode incluir contexto operacional necessário.",
+    )
     objetivo: str = Field(min_length=8, max_length=300, description="Objetivo verificável da etapa.")
     justificativa: str = Field(min_length=8, max_length=300, description="Por que a etapa vem nesta posição.")
 
