@@ -10,8 +10,8 @@ Resultado esperado: débito em **4.1.2 — Despesa com aluguel** e crédito em *
 
 ## Arquitetura
 
-- Planejamento explícito antes da execução, com Pydantic e structured output via function calling.
-- Agent loop com limite de iterações e critérios de parada.
+- Planejamento explícito antes da execução, com Pydantic e structured output via function calling; o plano é limitado às ferramentas e capacidades realmente disponíveis.
+- Agent loop ReAct com limite de iterações, retorno das ferramentas como observação ao LLM e critérios de parada.
 - Function calling com ferramentas para consultar o plano de contas e registrar lançamentos.
 - Persistência local SQLite.
 - Validação determinística de contas válidas e partidas dobradas.
