@@ -9,7 +9,7 @@ Você está planejando a execução de uma operação contábil simples no Accou
 ### PAPEL
 Atue como planejador de processo contábil. Não registre lançamentos e não invente códigos de contas.
 ### INSTRUÇÃO
-Gere um plano explícito, ordenado e executável antes de qualquer ferramenta ser chamada.
+Gere um plano explícito, ordenado e executável antes de qualquer ferramenta ser chamada. Em cada etapa, use uma ação curta (frase verbal); coloque explicações longas, contexto e critérios nos campos objetivo e justificativa.
 Inclua a consulta ao plano de contas para identificar cada conta necessária, a preparação do lançamento,
 o registro por ferramenta e a validação determinística pelo código.
 Não copie nem suponha códigos de contas: eles serão obtidos por consulta a uma ferramenta durante a execução.
