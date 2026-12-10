@@ -10,13 +10,13 @@ Resultado esperado: débito em **4.1.2 — Despesa com aluguel** e crédito em *
 
 ## Arquitetura
 
-- Planejamento explícito antes da execução.
+- Planejamento explícito antes da execução, com Pydantic e structured output via function calling.
 - Agent loop com limite de iterações e critérios de parada.
 - Function calling com ferramentas para consultar o plano de contas e registrar lançamentos.
 - Persistência local SQLite.
 - Validação determinística de contas válidas e partidas dobradas.
 - Logging estruturado para auditoria e evidência de execução.
-- Integração de LLM por LangChain e OpenRouter, com modelo padrão `openrouter/free`.
+- LLM por LangChain e OpenRouter. Modelo padrão testado: `nvidia/nemotron-3.5-lightning:free`.
 
 ## Estrutura
 
@@ -56,7 +56,7 @@ pytest -q
 
 ## Google Colab
 
-Abra `notebooks/AccountingAgent_0_4_Colab.ipynb`, adicione `OPENROUTER_API_KEY` em Secrets e habilite o acesso do notebook. O padrão é `openrouter/free`; a execução exige que exista ao menos um modelo gratuito compatível com tool calling e saída estruturada disponível no roteador.
+Abra `notebooks/AccountingAgent_0_4_Colab.ipynb`, adicione `OPENROUTER_API_KEY` em Secrets e habilite o acesso do notebook. O modelo padrão é `nvidia/nemotron-3.5-lightning:free`, já utilizado em teste real de conectividade. Structured output usa explicitamente `function_calling` e validação Pydantic; não depende do parâmetro `response_format`, não anunciado no endpoint gratuito. O function calling do agente ainda deve ser testado no ambiente de execução antes de considerar a evidência finalizada.
 
 ## Testes locais
 
