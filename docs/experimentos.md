@@ -1,19 +1,33 @@
 # Experimentos do AccountingAgent 0.4
 
-Este documento registra experimentos reproduzíveis do projeto. Os três experimentos abaixo foram definidos a partir dos tópicos das Aulas 2 e 3. **Preencher resultados medidos somente após executar com LLM real**; testes offline não devem ser apresentados como chamadas reais ao modelo.
+Este documento registra experimentos executados com o LLM real NVIDIA Nemotron 3.5 Lightning via OpenRouter. Os resultados abaixo distinguem chamadas reais ao modelo de testes locais determinísticos.
 
-| ID | Hipótese | Procedimento | Métrica/critério | Estado |
+## Resultados
+
+| ID | Hipótese | Procedimento | Resultado observado | Estado |
 |---|---|---|---|---|
-| E1 — Planning | O LLM gera um plano ordenado que inclui consulta ao plano, registro e validação antes de qualquer tool call. | Executar a operação A e inspecionar `plan.generated` no log. | Plano presente, ordenação única e etapas obrigatórias. | Preparado; execução real pendente. |
-| E2 — Tool selection | O modelo escolhe `consultar_plano_de_contas` para localizar as contas e `registrar_lancamento` somente depois das consultas. | Executar a operação A e verificar `tool.call` / `tool.result`. | Duas contas obtidas por ferramenta antes do registro. | Preparado; execução real pendente. |
-| E3 — Error handling | Erros de schema/regra são devolvidos como observações e não provocam sucesso falso. | Exercitar conta inexistente, valor divergente, chamada inválida e finalização prematura. | Mensagem de erro acionável; sem linha contábil inválida; parada por limite definido. | Testes determinísticos locais disponíveis; execução LLM real pendente. |
+| E1 — Planning | O LLM gera um plano explícito, ordenado e validado antes de qualquer ferramenta ser chamada. | Chamada real a `gerar_plano`, com saída estruturada via function calling e validação Pydantic. | Plano com quatro etapas, ordem crescente, objetivos, justificativas, critério de conclusão e riscos/controles. | Aprovado |
+| E2 — Function calling e seleção de ferramentas | O modelo seleciona ferramentas e argumentos a partir da operação, e observa os retornos para concluir o fluxo. | Teste de diagnóstico de ferramenta; consultas reais a `consultar_plano_de_contas`; execução integral do agente. | O agente consultou `aluguel` e `bancos`, registrou o lançamento e, na quarta iteração, recebeu a observação do registro e respondeu ao usuário. | Aprovado |
+| E3 — Persistência e validação determinística | O código valida as regras contábeis e impede conclusão sem registro persistido. | Registro em SQLite e execução de `LedgerRepository.validate`; testes unitários locais. | As cinco verificações retornaram `true`: contas existentes, valor positivo, partidas dobradas e valor conforme a operação. Seis testes unitários locais haviam sido aprovados. | Aprovado no cenário positivo; testes de recuperação de erros reais do LLM ainda pendentes |
 
-## Registro de execução real
+## Execução real — Operação A
 
-- Data/hora:
-- Modelo:
-- `run_id`:
-- Resultado:
-- Número de iterações:
-- Observações:
-- Log: `reports/evidencias/execucao_operacao_A.jsonl`
+- Data: 10/12/2026.
+- Modelo: `nvidia/nemotron-3.5-lightning:free`.
+- Provedor: OpenRouter.
+- `run_id`: `41f77f8b-e79a-4373-af97-befdf8c05b44`.
+- Status: `concluido`.
+- Iterações do agent loop: 4.
+- Débito: `4.1.2` — Despesa com aluguel — R$ 2.500,00.
+- Crédito: `1.1.2` — Bancos conta movimento — R$ 2.500,00.
+- Total de débitos: R$ 2.500,00.
+- Total de créditos: R$ 2.500,00.
+- Eventos: `plan.generated`, duas consultas `consultar_plano_de_contas`, `registrar_lancamento`, `ledger.validation`, `agent.awaiting_observation` e `run.completed`.
+- Persistência: arquivo SQLite gerado no ambiente Colab em `artifacts/accounting_ledger_react.sqlite3`.
+- Log: `reports/evidencias/execucao_operacao_A_react.jsonl`.
+
+## Limitações e interpretação
+
+A execução comprova o workflow agentic e a gravação do lançamento no SQLite local. Ela não executa uma transferência bancária real, não consulta extrato ou comprovante e não integra com ERP. O arquivo SQLite foi armazenado no ambiente de execução do Colab; o artefato JSONL é a evidência versionada neste repositório.
+
+Os cenários de falha de API, recuperação de erro pelo LLM e indisponibilidade do provedor devem ser avaliados em experimentos adicionais. O resultado positivo da Operação A não deve ser interpretado como cobertura completa de todos os cenários de erro.
