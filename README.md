@@ -70,9 +70,14 @@ Os testes locais validam extração monetária, persistência SQLite, contas vá
 
 Nunca versione `.env`, chaves de API ou bancos SQLite locais. Use `.env.example` como modelo e os Secrets do Colab ou variáveis de ambiente no Cloud Shell. Não coloque sua chave no notebook nem em capturas de tela.
 
-## Relatório
+## Relatório e evidência da execução real
 
-O relatório em LaTeX está em `reports/relatorio_accountingagent_0_4.tex`. A execução real deve ser anexada em `reports/evidencias/`; não são aceitos logs simulados.
+- Relatório LaTeX: `reports/relatorio_accountingagent_0_4.tex`.
+- Log JSON Lines da execução real aprovada: `reports/evidencias/execucao_operacao_A_react.jsonl`.
+- Experimentos e resultados medidos: `docs/experimentos.md`.
+- Notebook reprodutível: `notebooks/AccountingAgent_0_4_Colab.ipynb`.
+
+Execução registrada em 10/12/2026 com `nvidia/nemotron-3.5-lightning:free`: quatro iterações, duas consultas ao plano de contas, um registro SQLite, observação do retorno pelo LLM e cinco verificações determinísticas aprovadas. A execução não realiza transferência bancária real nem integra com ERP.
 
 ## Licença
 
