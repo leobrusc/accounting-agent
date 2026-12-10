@@ -49,13 +49,21 @@ source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -e ".[dev]"
 cp .env.example .env
 # Configure OPENAI_API_KEY em .env
-python -m accounting_agent.cli "Paguei o aluguel do escritório referente a novembro de 2026, no valor de R$ 2.500,00, por transferência bancária."
+python -m accounting_agent.cli --operation "Paguei o aluguel do escritório referente a novembro de 2026, no valor de R$ 2.500,00, por transferência bancária."
 pytest -q
 ```
 
 ## Google Colab
 
 Abra `notebooks/AccountingAgent_0_4_Colab.ipynb`, adicione `OPENAI_API_KEY` em Secrets e execute todas as células. O notebook chama o LLM configurado e salva logs/evidências da execução.
+
+## Testes locais
+
+```bash
+pytest -q
+```
+
+Os testes locais validam extração monetária, persistência SQLite, contas válidas, idempotência e equilíbrio contábil. Eles não substituem a execução com LLM real exigida pelo desafio.
 
 ## Segurança
 
