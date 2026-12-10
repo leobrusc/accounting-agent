@@ -1,0 +1,142 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{margin=2.4cm}
+\usepackage{microtype,booktabs,longtable,array,xcolor,enumitem,listings,hyperref,fancyhdr,titlesec}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!55!black}
+\pagestyle{fancy}\fancyhf{}\lhead{AccountingAgent 0.4}\rhead{I2A2 Brasil -- Ciclo 1}\cfoot{\thepage}
+\setlist{nosep,leftmargin=1.5em}
+\titleformat{\section}{\large\bfseries\color{blue!45!black}}{\thesection.}{0.5em}{}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible,showstringspaces=false}
+\title{\textbf{AccountingAgent 0.4: Planning e Execução}\\\large Primeiro workflow agentic completo}
+\author{Leonardo Bruscagini de Lima\\\small Engenharia de Agentes em Produção -- I2A2 Brasil}
+\date{Dezembro de 2026}
+\begin{document}\maketitle
+\begin{center}
+\begin{tabular}{>{\bfseries}p{4cm}p{10cm}}
+Curso & Engenharia de Agentes em Produção -- Série IA para Experts\\
+Ciclo & 1 -- Fundamentos de Agentes (Aulas 1 a 4)\\
+Versão & AccountingAgent 0.4\\
+Trilha & Prática: execução com LLM real e ferramentas LangChain\\
+Prazo previsto no desafio & 25/11/2026 a 05/01/2027
+\end{tabular}
+\end{center}
+
+\section{Identificação}
+\begin{itemize}
+\item \textbf{Aluno:} Leonardo Bruscagini de Lima.
+\item \textbf{E-mail de inscrição:} \texttt{[PREENCHER COM O E-MAIL CADASTRADO NO I2A2]}.
+\item \textbf{Repositório GitHub:} \url{https://github.com/leobrusc/accounting-agent}.
+\item \textbf{Commit/tag entregue:} preencher com o SHA/tag após a publicação final.
+\end{itemize}
+
+\section{Operação resolvida}
+A implementação tem como primeiro caso de ponta a ponta a operação obrigatória A:
+\begin{quote}
+Pagamento do aluguel do escritório referente a novembro de 2026, no valor de R\$ 2.500,00, por transferência bancária.
+\end{quote}
+Resultado contábil esperado segundo o plano de contas específico do desafio:
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+\textbf{Partida}&\textbf{Código}&\textbf{Conta}&\textbf{Valor}\\
+\midrule
+Débito&4.1.2&Despesa com aluguel&R\$ 2.500,00\\
+Crédito&1.1.2&Bancos conta movimento&R\$ 2.500,00\\
+\bottomrule
+\end{tabular}
+\end{center}
+A operação é registrada em partidas dobradas. As operações B e C não fazem parte do escopo inicial; serão usadas como generalização após a operação A.
+
+\section{O plano do agente}
+O sistema separa planejamento e execução. Antes de disponibilizar ferramentas ao executor, uma chamada estruturada ao LLM gera um objeto \texttt{PlanoExecucao}, com resumo, etapas numeradas, justificativas, critério de conclusão e riscos/controles. O plano é registrado no evento \texttt{plan.generated}.
+\begin{enumerate}
+\item Interpretar solicitação, natureza da operação, período, valor e meio de pagamento.
+\item Consultar o plano de contas para localizar a conta de despesa de aluguel.
+\item Consultar o plano de contas para localizar a conta bancária.
+\item Preparar o lançamento usando somente códigos retornados pelas consultas.
+\item Registrar o lançamento por ferramenta e validar a persistência e o equilíbrio das partidas.
+\item Encerrar e apresentar resultado somente após confirmação do registro e validação.
+\end{enumerate}
+O plano de contas reside em \texttt{data/plano\_de\_contas.json} e é consultado pela ferramenta, não copiado para o prompt. A operação é delimitada e tratada como dado não confiável. Falhas de argumento/regra são devolvidas como observações vinculadas ao ID da chamada; falhas transitórias possuem tentativas limitadas. Erros repetidos ou limite de iterações encerram a execução sem sucesso falso.
+
+\section{Execução}
+\subsection{Ferramentas}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{6.1cm}}
+\toprule \textbf{Ferramenta}&\textbf{Entrada}&\textbf{Saída/controle}\\\midrule
+\endhead
+\path{consultar_plano_de_contas}&Termo textual, por exemplo \texttt{aluguel} ou \texttt{bancos}.&Lista de código, nome e grupo. Os códigos retornados ficam associados à execução e são requisito para o registro.\\
+\path{registrar_lancamento}&Código de débito, crédito, valor e histórico.&Persiste em SQLite e devolve identificador e campos gravados. Verifica contas, valor positivo, precisão em centavos e idempotência.\\
+\bottomrule
+\end{longtable}
+As ferramentas são definidas como LangChain tools e expostas com \texttt{bind\_tools}. O modelo escolhe ferramenta e argumentos; o código executa e devolve observações associadas ao \texttt{tool\_call\_id}. A organização segue o padrão da Aula 1: módulos separados para \texttt{llm/}, \texttt{agents/}, \texttt{tools/} e \texttt{skills/}, além de configuração, testes e documentação.
+
+\subsection{Agent loop e critérios de encerramento}
+O loop implementa perceber, raciocinar, agir e observar. O contexto inclui operação, plano e observações. Configuração inicial:
+\begin{itemize}
+\item limite máximo de iterações: \texttt{6};
+\item limite de erros consecutivos: \texttt{2};
+\item tentativas para falha operacional transitória: \texttt{2};
+\item chamadas paralelas desabilitadas para manter execução sequencial e rastreável.
+\end{itemize}
+A condição positiva de encerramento exige lançamento persistido para o identificador da execução e aprovação de todas as verificações determinísticas. Resposta textual sem lançamento é recusada. Também há encerramento por erros repetidos ou limite de iterações.
+
+\subsection{Persistência e rastreabilidade}
+O lançamento é persistido em SQLite. O campo \texttt{run\_id} é único: repetir a mesma chamada não cria outra linha, e reutilizar o identificador com dados diferentes é rejeitado. O log JSON Lines registra início, plano, iterações, chamadas, entradas, resultados, erros, validação e estado final.
+
+\section{Resultado e validação}
+O resultado esperado é débito em \texttt{4.1.2 -- Despesa com aluguel} e crédito em \texttt{1.1.2 -- Bancos conta movimento}, ambos por R\$ 2.500,00. O código verifica:
+\begin{enumerate}
+\item existência das contas no plano;
+\item origem dos códigos nas consultas por ferramenta;
+\item valor positivo, precisão em centavos e igualdade com o valor explícito;
+\item igualdade entre total de débitos e créditos;
+\item existência de linha persistida associada ao \texttt{run\_id}.
+\end{enumerate}
+\textbf{Execução real:} preencher após executar com LLM real. Testes unitários não equivalem a uma chamada real ao modelo.
+\begin{itemize}
+\item Status: \texttt{[PREENCHER: concluido/interrompido]}.
+\item \texttt{run\_id}: \texttt{[PREENCHER]}.
+\item Número de iterações: \texttt{[PREENCHER]}.
+\item Débito/crédito/valor persistidos: \texttt{[CONFERIR NO LOG E SQLITE]}.
+\end{itemize}
+
+\section{Evidências de execução}
+A evidência deve ser gerada pelo notebook \texttt{notebooks/AccountingAgent\_0\_4\_Colab.ipynb} ou CLI no Cloud Shell, com \texttt{OPENAI\_API\_KEY} configurada fora do código. O arquivo esperado é \texttt{reports/evidencias/execucao\_operacao\_A.jsonl}; deve conter plano, chamadas e respostas das ferramentas, validação e resultado final.
+\IfFileExists{reports/evidencias/execucao_operacao_A.jsonl}{
+\subsection*{Log integral}\lstinputlisting{reports/evidencias/execucao_operacao_A.jsonl}
+}{
+\begin{quote}\color{red!65!black}
+\textbf{Evidência ainda não anexada.} Após execução real bem-sucedida, faça upload de \texttt{execucao\_operacao\_A.jsonl} na pasta de evidências do projeto Overleaf e inclua captura do output do Colab mostrando plano, ferramentas e resultado.
+\end{quote}
+}
+
+\section{O que foi resolvido e o que não foi resolvido}
+\textbf{Implementado no código:}
+\begin{itemize}
+\item planejamento explícito com saída estruturada antes de ferramenta;
+\item function calling LangChain com consulta ao plano e persistência do lançamento;
+\item loop limitado, observações de erro, tentativas transitórias e interrupção segura;
+\item persistência SQLite com idempotência e validação determinística;
+\item notebook Colab, CLI Cloud Shell e testes das regras locais.
+\end{itemize}
+\textbf{Limitações:}
+\begin{itemize}
+\item escopo inicial restrito à operação A; B e C ainda precisam de testes;
+\item plano de contas simplificado e específico do desafio;
+\item sem integração com ERP, banco ou documento fiscal externo e sem substituir aprovação humana;
+\item execução com LLM real e evidência precisam ser anexadas antes da submissão.
+\end{itemize}
+Próximas melhorias: generalizar B e C, incluir aprovação humana para escrita real, ampliar auditoria e separar ambientes de teste/produção.
+
+\section*{Referências do curso}
+\begin{enumerate}
+\item I2A2 Brasil. \textit{Engenharia de Agentes em Produção -- Aula 1: O que é um Agente Inteligente}. Projeto integrador (p. 7), preferência por função determinística (p. 19), workflow/agente (pp. 22--25), ciclo de agente (pp. 27--29) e estrutura Python (p. 37).
+\item I2A2 Brasil. \textit{Engenharia de Agentes em Produção -- Aula 2: O Agent Loop}. Ciclo ReAct, planejamento explícito, critérios de parada e observações de ferramentas (pp. 6--8).
+\item I2A2 Brasil. \textit{Desafio do Ciclo 1: Planning e Execução -- AccountingAgent 0.4}. Requisitos, plano de contas, entregáveis, roteiro e avaliação (pp. 1--4).
+\item I2A2 Brasil. \textit{Aula 3 -- Schemas e Function Calling; Seleção de Ferramentas; Tratamento de Erros; Exercício AccountingAgent 0.3}. Notebooks fornecidos como material de referência.
+\end{enumerate}
+\end{document}
