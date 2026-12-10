@@ -30,11 +30,13 @@ Prazo previsto no desafio & 25/11/2026 a 05/01/2027
 \item \textbf{Aluno:} Leonardo Bruscagini de Lima.
 \item \textbf{E-mail de inscrição:} \texttt{[PREENCHER COM O E-MAIL CADASTRADO NO I2A2]}.
 \item \textbf{Repositório GitHub:} \url{https://github.com/leobrusc/accounting-agent}.
-\item \textbf{Commit/tag entregue:} preencher com o SHA/tag após a publicação final.
+\item \textbf{Branch de entrega:} \texttt{main}. O histórico de commits e a evidência JSONL estão disponíveis no repositório indicado acima.
 \end{itemize}
 
 \section{Operação resolvida}
-A implementação utiliza LangChain com a integração nativa ChatOpenRouter e o endpoint gratuito \\texttt{nvidia/nemotron-3.5-lightning:free}, validado em chamada real de conectividade. O planejamento estruturado usa explicitamente \\texttt{method=function\\_calling} e validação Pydantic; não depende de \\texttt{response\\_format}. O projeto pode ser executado com chave \\texttt{OPENROUTER\\_API\\_KEY} cadastrada como Secret no Google Colab.\n\nA implementação tem como primeiro caso de ponta a ponta a operação obrigatória A:
+A implementação utiliza LangChain com a integração nativa \texttt{ChatOpenRouter}, por meio do endpoint gratuito \texttt{nvidia/nemotron-3.5-lightning:free}, cuja conectividade foi verificada por chamada real ao OpenRouter. A chave \texttt{OPENROUTER\_API\_KEY} é recuperada do painel Secrets do Google Colab, sem ser embutida no notebook ou versionada. O planejamento estruturado utiliza \texttt{with\_structured\_output} com \texttt{method=function\_calling} e validação Pydantic. O executor disponibiliza as ferramentas por \texttt{bind\_tools}.
+
+A implementação tem como primeiro caso de ponta a ponta a operação obrigatória A:
 \begin{quote}
 Pagamento do aluguel do escritório referente a novembro de 2026, no valor de R\$ 2.500,00, por transferência bancária.
 \end{quote}
@@ -88,29 +90,48 @@ A condição positiva de encerramento exige lançamento persistido para o identi
 O lançamento é persistido em SQLite. O campo \texttt{run\_id} é único: repetir a mesma chamada não cria outra linha, e reutilizar o identificador com dados diferentes é rejeitado. O log JSON Lines registra início, plano, iterações, chamadas, entradas, resultados, erros, validação e estado final.
 
 \section{Resultado e validação}
-O resultado esperado é débito em \texttt{4.1.2 -- Despesa com aluguel} e crédito em \texttt{1.1.2 -- Bancos conta movimento}, ambos por R\$ 2.500,00. O código verifica:
-\begin{enumerate}
-\item existência das contas no plano;
-\item origem dos códigos nas consultas por ferramenta;
-\item valor positivo, precisão em centavos e igualdade com o valor explícito;
-\item igualdade entre total de débitos e créditos;
-\item existência de linha persistida associada ao \texttt{run\_id}.
-\end{enumerate}
-\textbf{Execução real:} preencher após executar com LLM real. Testes unitários não equivalem a uma chamada real ao modelo.
+A execução real da Operação A foi concluída em 10 de dezembro de 2026, utilizando o modelo \texttt{nvidia/nemotron-3.5-lightning:free}, via OpenRouter. O identificador da execução foi \texttt{41f77f8b-e79a-4373-af97-befdf8c05b44}. O agent loop percorreu quatro iterações: consulta da conta de aluguel, consulta da conta bancária, registro do lançamento e observação do retorno da ferramenta pelo LLM, seguida de resposta final.
+
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.4cm}r}
+\toprule
+\textbf{Verificação determinística} & \textbf{Resultado}\\
+\midrule
+Conta de débito existe no plano & Aprovada\\
+Conta de crédito existe no plano & Aprovada\\
+Valor positivo & Aprovada\\
+Total de débitos igual ao total de créditos & Aprovada\\
+Valor registrado igual ao valor informado & Aprovada\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+O registro persistido apresentou débito de R\$ 2.500,00 em \texttt{4.1.2 -- Despesa com aluguel} e crédito de R\$ 2.500,00 em \texttt{1.1.2 -- Bancos conta movimento}. O retorno final do modelo confirmou o registro após receber a observação da ferramenta. O log contém os eventos \texttt{plan.generated}, \texttt{tool.call}, \texttt{tool.result}, \texttt{ledger.validation}, \texttt{agent.awaiting\_observation} e \texttt{run.completed}.
+
+\subsection{Resumo da execução real}
 \begin{itemize}
-\item Status: \texttt{[PREENCHER: concluido/interrompido]}.
-\item \texttt{run\_id}: \texttt{[PREENCHER]}.
-\item Número de iterações: \texttt{[PREENCHER]}.
-\item Débito/crédito/valor persistidos: \texttt{[CONFERIR NO LOG E SQLITE]}.
+\item \textbf{Data:} 10/12/2026.
+\item \textbf{Provedor/modelo:} OpenRouter / \texttt{nvidia/nemotron-3.5-lightning:free}.
+\item \textbf{Status:} \texttt{concluido}.
+\item \textbf{Identificador:} \texttt{41f77f8b-e79a-4373-af97-befdf8c05b44}.
+\item \textbf{Iterações:} 4.
+\item \textbf{Débito:} R\$ 2.500,00 -- conta \texttt{4.1.2}.
+\item \textbf{Crédito:} R\$ 2.500,00 -- conta \texttt{1.1.2}.
+\item \textbf{Validação:} cinco verificações determinísticas aprovadas.
 \end{itemize}
 
 \section{Evidências de execução}
-A evidência deve ser gerada pelo notebook \texttt{notebooks/AccountingAgent\_0\_4\_Colab.ipynb} ou CLI no Cloud Shell, com \texttt{OPENROUTER\_API\_KEY} configurada fora do código. O arquivo esperado é \texttt{reports/evidencias/execucao\_operacao\_A.jsonl}; deve conter plano, chamadas e respostas das ferramentas, validação e resultado final.
-\IfFileExists{reports/evidencias/execucao_operacao_A.jsonl}{
-\subsection*{Log integral}\lstinputlisting{reports/evidencias/execucao_operacao_A.jsonl}
+O log integral da execução real está versionado no repositório em \texttt{reports/evidencias/execucao\_operacao\_A\_react.jsonl}. O arquivo registra início, plano, chamadas e respostas das ferramentas, validação determinística, observação do resultado pelo LLM e encerramento. A evidência foi gerada no Google Colab com segredo \texttt{OPENROUTER\_API\_KEY} fora do código.
+
+\IfFileExists{reports/evidencias/execucao_operacao_A_react.jsonl}{
+\subsection*{Log integral da execução}
+O log completo acompanha este relatório como arquivo JSON Lines versionado no GitHub. Para manter a paginação e a legibilidade do documento, o anexo é disponibilizado separadamente no repositório:
+\begin{center}
+\url{https://github.com/leobrusc/accounting-agent/blob/main/reports/evidencias/execucao_operacao_A_react.jsonl}
+\end{center}
 }{
 \begin{quote}\color{red!65!black}
-\textbf{Evidência ainda não anexada.} Após execução real bem-sucedida, faça upload de \texttt{execucao\_operacao\_A.jsonl} na pasta de evidências do projeto Overleaf e inclua captura do output do Colab mostrando plano, ferramentas e resultado.
+O arquivo JSONL deve ser incluído na pasta \texttt{reports/evidencias/} do projeto Overleaf. O caminho versionado é \texttt{reports/evidencias/execucao\_operacao\_A\_react.jsonl}.
 \end{quote}
 }
 
@@ -127,8 +148,8 @@ A evidência deve ser gerada pelo notebook \texttt{notebooks/AccountingAgent\_0\
 \begin{itemize}
 \item escopo inicial restrito à operação A; B e C ainda precisam de testes;
 \item plano de contas simplificado e específico do desafio;
-\item sem integração com ERP, banco ou documento fiscal externo e sem substituir aprovação humana;
-\item execução com LLM real e evidência precisam ser anexadas antes da submissão.
+\item o SQLite é um ledger local de demonstração: o agente não efetua transferência bancária real, não consulta extratos, não obtém comprovantes e não integra com ERP; não substitui aprovação humana;
+\item execução demonstrada para a Operação A; a evidência JSONL está versionada. A captura de tela do Colab pode ser anexada como complemento visual se solicitada na submissão.
 \end{itemize}
 Próximas melhorias: generalizar B e C, incluir aprovação humana para escrita real, ampliar auditoria e separar ambientes de teste/produção.
 
