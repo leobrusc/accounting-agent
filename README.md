@@ -16,6 +16,7 @@ Resultado esperado: débito em **4.1.2 — Despesa com aluguel** e crédito em *
 - Persistência local SQLite.
 - Validação determinística de contas válidas e partidas dobradas.
 - Logging estruturado para auditoria e evidência de execução.
+- Integração de LLM por LangChain e OpenRouter, com modelo padrão `openrouter/free`.
 
 ## Estrutura
 
@@ -48,14 +49,14 @@ python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -e ".[dev]"
 cp .env.example .env
-# Configure OPENAI_API_KEY em .env
+# Configure OPENROUTER_API_KEY em .env
 python -m accounting_agent.cli --operation "Paguei o aluguel do escritório referente a novembro de 2026, no valor de R$ 2.500,00, por transferência bancária."
 pytest -q
 ```
 
 ## Google Colab
 
-Abra `notebooks/AccountingAgent_0_4_Colab.ipynb`, adicione `OPENAI_API_KEY` em Secrets e execute todas as células. O notebook chama o LLM configurado e salva logs/evidências da execução.
+Abra `notebooks/AccountingAgent_0_4_Colab.ipynb`, adicione `OPENROUTER_API_KEY` em Secrets e habilite o acesso do notebook. O padrão é `openrouter/free`; a execução exige que exista ao menos um modelo gratuito compatível com tool calling e saída estruturada disponível no roteador.
 
 ## Testes locais
 
@@ -67,7 +68,7 @@ Os testes locais validam extração monetária, persistência SQLite, contas vá
 
 ## Segurança
 
-Nunca versione `.env`, chaves de API ou bancos SQLite locais. Use `.env.example` como modelo e os Secrets do Colab ou variáveis de ambiente no Cloud Shell.
+Nunca versione `.env`, chaves de API ou bancos SQLite locais. Use `.env.example` como modelo e os Secrets do Colab ou variáveis de ambiente no Cloud Shell. Não coloque sua chave no notebook nem em capturas de tela.
 
 ## Relatório
 
