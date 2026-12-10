@@ -12,7 +12,7 @@ DEFAULT_OPERATION = "Pagamento do aluguel do escritório referente a novembro de
 def main() -> int:
     parser = argparse.ArgumentParser(description="Executa o AccountingAgent 0.4 com LLM real e ferramentas LangChain.")
     parser.add_argument("--operation", default=DEFAULT_OPERATION, help="Operação contábil em texto livre.")
-    parser.add_argument("--model", default=os.getenv("OPENAI_MODEL", "gpt-6-luna"))
+    parser.add_argument("--model", default=os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3.5-lightning:free"))
     parser.add_argument("--db", default="artifacts/accounting_ledger.sqlite3")
     parser.add_argument("--log", default="reports/evidencias/execucao_operacao_A.jsonl")
     parser.add_argument("--max-iterations", type=int, default=6)
